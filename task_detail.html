@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}{{ '编辑任务' if task else '新建任务' }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-{{ 'edit' if task else 'plus' }}"></i> {{ '编辑任务' if task else '新建任务' }}</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="mb-3">
+                        {{ form.title.label(class="form-label") }}
+                        {{ form.title(class="form-control" + (' is-invalid' if form.title.errors else '')) }}
+                        {% for error in form.title.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.description.label(class="form-label") }}
+                        {{ form.description(class="form-control", rows=5) }}
+                        {% for error in form.description.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.status.label(class="form-label") }}
+                            {{ form.status(class="form-select") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.priority.label(class="form-label") }}
+                            {{ form.priority(class="form-select") }}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.assigned_to.label(class="form-label") }}
+                            {{ form.assigned_to(class="form-select") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.due_date.label(class="form-label") }}
+                            <input type="datetime-local" name="due_date" class="form-control"
+                                   value="{{ task.due_date.strftime('%Y-%m-%dT%H:%M') if task and task.due_date else '' }}">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> 保存
+                    </button>
+                    <a href="{{ url_for('tasks') }}" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> 取消
+                    </a>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {% if task %}
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-history"></i> 操作记录</h5>
+            </div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                <div class="list-group list-group-flush">
+                    {% for log in logs %}
+                        <div class="list-group-item">
+                            <small>
+                                <strong>{{ log.user.username }}</strong>
+                                {% if log.action == 'create' %}
+                                    创建了任务
+                                {% elif log.action == 'update' %}
+                                    {% if log.old_value and log.new_value %}
+                                        更新了 {{ log.old_value.split(':')[0] }}:
+                                        {{ log.old_value.split(':')[1] if log.old_value else '无' }}
+                                        → {{ log.new_value.split(':')[1] if log.new_value else '无' }}
+                                    {% else %}
+                                        更新了任务
+                                    {% endif %}
+                                {% endif %}
+                                <br>
+                                <span class="text-muted">{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                            </small>
+                        </div>
+                    {% else %}
+                        <p class="text-muted">暂无操作记录</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        {% if current_user.is_admin() %}
+        <div class="card mt-3">
+            <div class="card-header bg-danger text-white">
+                <h5><i class="fas fa-exclamation-triangle"></i> 危险操作</h5>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('delete_task', task_id=task.id) }}" method="POST" onsubmit="return confirm('确定要删除这个任务吗？此操作不可恢复。');">
+                    <button type="submit" class="btn btn-danger w-100">
+                        <i class="fas fa-trash"></i> 删除任务
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
